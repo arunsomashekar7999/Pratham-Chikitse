@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper to check if user is signed in
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper to check if user's email is verified (recommended for Google auth)
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Generic ID validation
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Profiles collection
+    match /profiles/{userId} {
+      function isValidProfile(data) {
+        return data.keys().hasAll(['full_name', 'preferred_language'])
+          && data.full_name is string && data.full_name.size() <= 200
+          && data.preferred_language in ['en', 'kn']
+          && (data.get('emergency_contact', '') is string && data.get('emergency_contact', '').size() <= 20);
+      }
+
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn() && request.auth.uid == userId && isValidProfile(request.resource.data);
+    }
+
+    // History collection
+    match /history/{historyId} {
+      function isValidHistory(data) {
+        return data.keys().hasAll(['emergency_title', 'emergency_slug', 'viewed_at', 'userId'])
+          && data.emergency_title is string && data.emergency_title.size() <= 200
+          && data.emergency_slug is string && data.emergency_slug.size() <= 100
+          && data.userId == request.auth.uid
+          && data.viewed_at == request.time;
+      }
+
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidHistory(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}

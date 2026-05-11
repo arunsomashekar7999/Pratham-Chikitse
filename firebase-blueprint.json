@@ -1,0 +1,38 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "User Profile",
+      "description": "User profile with emergency contact and language preference",
+      "type": "object",
+      "properties": {
+        "full_name": { "type": "string" },
+        "emergency_contact": { "type": "string" },
+        "preferred_language": { "type": "string", "enum": ["en", "kn"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["full_name", "preferred_language"]
+    },
+    "EmergencyHistory": {
+      "title": "Emergency History",
+      "description": "Log of recently viewed emergency guides",
+      "type": "object",
+      "properties": {
+        "emergency_title": { "type": "string" },
+        "emergency_slug": { "type": "string" },
+        "viewed_at": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" }
+      },
+      "required": ["emergency_title", "emergency_slug", "viewed_at", "userId"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": "Profile",
+      "description": "User profile documents"
+    },
+    "/history/{historyId}": {
+      "schema": "EmergencyHistory",
+      "description": "Emergency history log"
+    }
+  }
+}
